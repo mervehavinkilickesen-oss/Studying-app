@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sınav Hazırlık ve Motivasyon Merkezi</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --primary-color: #4a90e2;
+            --secondary-color: #2ecc71;
+            --dark-color: #2c3e50;
+            --accent-color: #e74c3c;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--dark-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 3fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+        }
+
+        /* Kart Tasarımları */
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        h2, h3 {
+            margin-top: 0;
+            color: var(--dark-color);
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        /* Yan Panel: Streak ve Hedefler */
+        .streak-badge {
+            background: linear-gradient(135deg, #ff9f43, #ff5252);
+            color: white;
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .reward-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #fff9db;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 5px;
+            border: 1px solid #fab005;
+        }
+
+        .target-btn {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            background: #edf2f7;
+            border: 2px solid #cbd5e0;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .target-btn.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        /* Sınav Modülü */
+        .config-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        select, input, button {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e0;
+            font-size: 1rem;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+
+        button:hover { opacity: 0.9; }
+
+        .btn-big-exam { background-color: var(--accent-color); }
+        .btn-practice { background-color: var(--secondary-color); }
+
+        .question-box {
+            background: #f8fafc;
+            border-left: 4px solid var(--primary-color);
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .options-route {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        /* Hatırlama Kartları (Flashcards) */
+        .flashcard-wrapper {
+            perspective: 1000px;
+            width: 100%;
+            height: 150px;
+            cursor: pointer;
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+
+        .flashcard.flipped { transform: rotateY(180deg); }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 10px;
+            padding: 15px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        .card-front { background: #e0f7fa; color: #006064; }
+        .card-back { background: #e8f5e9; color: #1b5e20; transform: rotateY(180deg); }
+
+        /* Başarı İstatistikleri */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .stat-box {
+            background: #f1f5f9;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-val { font-size: 1.5rem; font-weight: bold; color: var(--primary-color); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- SOL PANEL: Durum ve Hedefler -->
+    <aside>
+        <div class="card">
+            <div class="streak-badge" id="streak-container">
+                🔥 <span id="streak-count">3</span> Günlük Seri!
+            </div>
+            <button onclick="increaseStreak()" style="width: 100%; font-size: 0.9rem;">Bugünkü Çalışmayı Tamamla</button>
+        </div>
+
+        <div class="card">
+            <h3>🎯 Hedeflerim</h3>
+            <button class="target-btn active" onclick="setTarget(this, 'Hayalindeki Üniversite')">🏫 Üniversite Kazanmak</button>
+            <button class="target-btn" onclick="setTarget(this, 'Netleri Uçur')">📈 Netleri %20 Artırmak</button>
+            <button class="target-btn" onclick="setTarget(this, 'Konuları Bitir')">📚 Eksik Konuları Kapatmak</button>
+            <p style="font-size: 0.85rem; color: #7f8c8d; margin-top: 10px;">Aktif Hedef: <strong id="active-target-text">Üniversite Kazanmak</strong></p>
+        </div>
+
+        <div class="card">
+            <h3>🎁 Ödüllerim</h3>
+            <div id="rewards-list">
+                <div class="reward-item">⭐ 3 Gün Serisi: Kahve Molası Kazandın!</div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- SAĞ PANEL: Sınavlar ve Kartlar -->
+    <main>
+        <!-- Sınav Kontrol Alanı -->
+        <div class="card">
+            <h2>📝 Sınav Hazırlık Alanı</h2>
+            
+            <div class="config-group">
+                <div>
+                    <label>Zorluk Derecesi: </label>
+                    <select id="difficulty-select">
+                        <option value="easy">Kolay</option>
+                        <option value="medium" selected>Orta</option>
+                        <option value="hard">Zor</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="config-group">
+                <button class="btn-practice" onclick="startExam('deneme')">Deneme Sınavı Başlat (Max 30 Soru)</button>
+                <button class="btn-big-exam" onclick="startExam('buyuk')">Büyük Sınav Başlat (Zor & Max 15 Soru)</button>
+            </div>
+
+            <!-- Sınav Ekranı -->
+            <div id="exam-area" style="display: none;">
+                <h3 id="exam-title">Sınav</h3>
+                <div id="questions-container"></div>
+                <button onclick="finishExam()" style="margin-top: 15px; background-color: var(--dark-color);">Sınavı Bitir</button>
+            </div>
+        </div>
+
+        <!-- İstatistikler ve Skorlar -->
+        <div class="card">
+            <h2>📊 Başarı ve Doğru/Yanlış Tablosu</h2>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-val" id="stat-correct">0</div>
+                    <div>Doğru</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-val" id="stat-wrong">0</div>
+                    <div>Yanlış</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-val" id="stat-total-exams">0</div>
+                    <div>Biten Sınav</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hatırlama Kartları (Flashcards) -->
+        <div class="card">
+            <h2>💡 Hatırlama Kartı (Flashcard)</h2>
+            <p style="font-size: 0.9rem; color: #7f8c8d;">Karta tıklayarak arkasındaki cevabı görebilirsin.</p>
+            <div class="flashcard-wrapper" onclick="flipCard()">
+                <div class="flashcard" id="flashcard">
+                    <div class="card-front" id="card-front">
+                        YÖS sınavında mantık ve matematik sorularının ağırlığı genel olarak nasıldır?
+                    </div>
+                    <div class="card-back" id="card-back">
+                        Genellikle temel matematik, geometri ve IQ (genel yetenek) soruları yarı yarıya veya benzer oranlarda ağırlık gösterir.
+                    </div>
+                </div>
+            </div>
+            <button onclick="nextFlashcard()" style="margin-top: 15px; background-color: #7f8c8d;">Başka Kart Getir</button>
+        </div>
+    </main>
+</div>
+
+<script>
+    // Dinamik soru bankası simülasyonu
+    const pool = [
+        "Matematik fonksiyonlar sorusu", "Geometri üçgende açılar sorusu", 
+        "IQ örüntü tamamlama sorusu", "Temel kavramlar sayı sorusu",
+        "Problemler hız ve havuz sorusu", "Permütasyon-Kombinasyon sorusu",
+        "Polinomlar çıkmış benzeri", "Trigonometri birim çember sorusu",
+        "Logaritma taban değiştirme", "Matris ve Determinant mantığı"
+    ];
+
+    const flashcardsData = [
+        { q: "Matematik sorularında zaman kazanmak için en önemli kural nedir?", a: "Soruyu dikkatli okumak ve işlem basamaklarını temiz yazarak hata riskini azaltmak." },
+        { q: "Deneme sınavlarından sonra ne yapılmalıdır?", a: "Yapılamayan veya yanlış yapılan tüm soruların çözümleri kesinlikle öğrenilmelidir." },
+        { q: "IQ sorularında takılınca ne yapılmalı?", a: "Farklı bakış açıları (satır/sütun ilişkisi, simetri, dönme) aranmalı, olmuyorsa geçilmelidir." }
+    ];
+
+    let currentCardIndex = 0;
+    let streak = 3;
+    let totalCorrect = 0;
+    let totalWrong = 0;
+    let totalExams = 0;
+    let currentExamQuestions = [];
+
+    // Hedef Seçimi
+    function setTarget(elem, targetName) {
+        document.querySelectorAll('.target-btn').forEach(btn => btn.classList.remove('active'));
+        elem.classList.add('active');
+        document.getElementById('active-target-text').innerText = elem.innerText;
+    }
+
+    // Streak ve Ödül Sistemi
+    function increaseStreak() {
+        streak++;
+        document.getElementById('streak-count').innerText = streak;
+        
+        // Küçük Ödül Tetikleyicileri
+        const rewardsList = document.getElementById('rewards-list');
+        if (streak === 4) {
+            rewardsList.innerHTML += `<div class="reward-item">🚀 4 Gün Serisi: 15 Dakika Sosyal Medya İzni!</div>`;
+        } else if (streak === 5) {
+            rewardsList.innerHTML += `<div class="reward-item">🏆 5 Gün Serisi: En Sevdiğin Filmi İzleme Ödülü!</div>`;
+        }
+    }
+
+    // Sınav Başlatma Mantığı
+    function startExam(type) {
+        const difficulty = document.getElementById('difficulty-select').value;
+        const examArea = document.getElementById('exam-area');
+        const container = document.getElementById('questions-container');
+        
+        container.innerHTML = "";
+        examArea.style.display = "block";
+        
+        let maxQuestions = 0;
+        let finalDifficulty = difficulty;
+
+        if (type === 'deneme') {
+            maxQuestions = 30; // Deneme sınavı max 30
+            document.getElementById('exam-title').innerText = `Deneme Sınavı (${finalDifficulty.toUpperCase()})`;
+        } else if (type === 'buyuk') {
+            maxQuestions = 15; // Büyük sınav max 15
+            finalDifficulty = 'hard'; // Büyük sınav her zaman zordur
+            document.getElementById('exam-title').innerText = "🔥 Büyük Sınav (ZOR MOD)";
+        }
+
+        currentExamQuestions = [];
+        // Belirlenen sayı kadar dinamik soru üretme simülasyonu
+        for(let i = 1; i <= maxQuestions; i++) {
+            let baseText = pool[Math.floor(Math.random() * pool.length)];
+            currentExamQuestions.push({
+                id: i,
+                text: `Soru ${i} [${finalDifficulty.toUpperCase()}]: Bu bir ${baseText} içeriğidir. Doğru cevabı işaretle.`,
+                correctAnswer: Math.random() > 0.5 ? 'D' : 'Y'
+            });
+        }
+
+        // Soruları Ekrana Yazma
+        currentExamQuestions.forEach(q => {
+            const qDiv = document.createElement('div');
+            qDiv.className = 'question-box';
+            qDiv.innerHTML = `
+                <p>${q.text}</p>
+                <div class="options-route">
+                    <label><input type="radio" name="q_${q.id}" value="D"> Doğru</label>
+                    <label><input type="radio" name="q_${q.id}" value="Y"> Yanlış</label>
+                </div>
+            `;
+            container.appendChild(qDiv);
+        });
+        
+        // Sınav alanına yumuşak geçiş yap
+        examArea.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Sınavı Bitirme ve Doğru/Yanlış Hesaplama
+    function finishExam() {
+        let correctThisExam = 0;
+        let wrongThisExam = 0;
+
+        currentExamQuestions.forEach(q => {
+            const selected = document.querySelector(`input[name="q_${q.id}"]:checked`);
+            if (selected) {
+                if (selected.value === q.correctAnswer) {
+                    correctThisExam++;
+                } else {
+                    wrongThisExam++;
+                }
+            } else {
+                wrongThisExam++; // İşaretlenmeyenler yanlış sayılıyor
+            }
+        });
+
+        totalCorrect += correctThisExam;
+        totalWrong += wrongThisExam;
+        totalExams++;
+
+        // İstatistik paneline yazdırma
+        document.getElementById('stat-correct').innerText = totalCorrect;
+        document.getElementById('stat-wrong').innerText = totalWrong;
+        document.getElementById('stat-total-exams').innerText = totalExams;
+
+        alert(`Sınav Bitti!\nBu Sınavdaki Doğru: ${correctThisExam}\nBu Sınavdaki Yanlış/Boş: ${wrongThisExam}`);
+        document.getElementById('exam-area').style.display = "none";
+    }
+
+    // Hatırlama Kartı Döndürme
+    function flipCard() {
+        document.getElementById('flashcard').classList.toggle('flipped');
+    }
+
+    // Sonraki Hatırlama Kartı
+    function nextFlashcard() {
+        const card = document.getElementById('flashcard');
+        card.classList.remove('flipped');
+        
+        setTimeout(() => {
+            currentCardIndex = (currentCardIndex + 1) % flashcardsData.length;
+            document.getElementById('card-front').innerText = flashcardsData[currentCardIndex].q;
+            document.getElementById('card-back').innerText = flashcardsData[currentCardIndex].a;
+        }, 200);
+    }
+</script>
+
+</body>
+</html>
